@@ -54,7 +54,7 @@ public class AttivitaImpl implements IAttivitaServices{
 		if(req.getDescrizione() != null && !req.getDescrizione().equalsIgnoreCase(att.getDescrizione())) {
 			if(attivitaR.existsByDescrizione(req.getDescrizione()))
 			throw new AcademyException("descr-fnd");
-		att.setDescrizione(req.getDescrizione());
+		att.setDescrizione(req.getDescrizione().trim().toUpperCase());
 		}
 		
 		if(req.getPrezzo() != null) att.setPrezzo(req.getPrezzo());
