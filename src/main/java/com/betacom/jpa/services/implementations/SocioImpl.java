@@ -1,0 +1,98 @@
+package com.betacom.jpa.services.implementations;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.betacom.jpa.dto.input.SocioReq;
+import com.betacom.jpa.dto.output.SocioDTO;
+import com.betacom.jpa.exceptions.AcademyException;
+import com.betacom.jpa.mapper.SocioMap;
+import com.betacom.jpa.models.Socio;
+import com.betacom.jpa.repositories.ISocioRepository;
+import com.betacom.jpa.services.interfaces.ISocioServices;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@RequiredArgsConstructor
+@Service
+public class SocioImpl implements ISocioServices{
+
+	private final ISocioRepository socioR;
+	
+	@Transactional
+	@Override
+	public void create(SocioReq req) throws Exception {
+		log.debug("create ()", req);
+		if(socioR.existsByCodiceFiscale(req.getCodiceFiscale())) {
+			throw new AcademyException("cfisc-fnd");
+		}
+		Socio soc = new Socio();
+		soc.setCodiceFiscale(req.getCodiceFiscale());
+		soc.setNome(req.getNome());
+		soc.setCognome(req.getCognome());
+		soc.setEmail(req.getEmail());
+		socioR.save(soc);
+	}
+
+	@Transactional
+	@Override
+	public void update(SocioReq req) throws Exception {
+		log.debug("update ()", req);
+		Socio soc = socioR.findById(req.getId())
+				.orElseThrow(() -> new AcademyException("socio-ntfnd"));
+		if(req.getCodiceFiscale() != null && !req.getCodiceFiscale().equalsIgnoreCase(soc.getCodiceFiscale())) {
+			if(socioR.existsByCodiceFiscale(req.getCodiceFiscale()))
+			throw new AcademyException("cfisc-fnd");
+		soc.setCodiceFiscale(req.getCodiceFiscale());
+		}
+		
+		if(req.getCognome() != null) soc.setCognome(req.getCognome());
+		if(req.getNome()!= null) soc.setNome(req.getNome());
+		if(req.getEmail()!=null) soc.setEmail(req.getEmail());
+		socioR.save(soc);
+	}
+
+	@Transactional
+	@Override
+	public void delete(Integer id) throws Exception {
+		log.debug("delete {}", id);
+		Socio soc = socioR.findById(id)
+				.orElseThrow(() -> new AcademyException("socio-ntfnd"));
+		socioR.delete(soc);
+	}
+
+	@Override
+	public List<SocioDTO> list(Integer id, String nome, String cognome, Integer attivita) throws Exception {   // si puo aggiungere attivita come parametro
+	    log.debug("list id={} nome={} cognome={}", id, nome, cognome);
+	    List<Socio> ls = socioR.filter(id, nome, cognome, attivita);
+	    
+	    return SocioMap.buildSocioDTO(ls);
+	}
+
+	@Override
+	public List<SocioDTO> listByCognome(String cognome) throws Exception {
+		log.debug("listByCognome {}", cognome);
+		//List<Socio> ls = socioR.searchByCognome(cognome);
+		List<Socio> ls = socioR.findByCognomeStartingWith(cognome);  //senza query personalizzata
+		return SocioMap.buildSocioDTO(ls);
+	}
+	
+	@Override
+	public List<SocioDTO> listByAttivita(Integer attivitaID) throws Exception {
+		log.debug("listByAttivita {}", attivitaID);
+		List<Socio> ls = socioR.selectByAttivita(attivitaID);
+		return SocioMap.buildSocioDTO(ls);
+	}
+
+	@Override
+	public SocioDTO getById(Integer id) throws Exception {
+		log.debug("getById {}", id);
+		Socio soc = socioR.findById(id)
+				.orElseThrow(() -> new AcademyException("socio-ntfnd"));
+		return SocioMap.buildSocioDTO(soc);
+	}
+}
